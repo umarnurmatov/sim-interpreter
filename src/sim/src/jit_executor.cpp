@@ -12,9 +12,7 @@
 
 
 JitExecutor::JitExecutor(std::size_t threshold)
-  : m_threshold{ threshold },
-    m_log_stream{ LOG_FILE },
-    m_logger{ m_log_stream }
+  : m_threshold{ threshold }
 {
 }
 
@@ -31,7 +29,6 @@ void JitExecutor::JitCompilerData::init(CpuState* cpu)
 
   pc_inc = cc.new_gp32();
 
-  ram_base_addr      = cc.new_gp_ptr();
   pc_addr       = cc.new_gp_ptr();
   reg_file_addr = cc.new_gp_ptr();
 
@@ -41,12 +38,8 @@ void JitExecutor::JitCompilerData::init(CpuState* cpu)
   asmjit::Imm pc_addr_imm = 
     asmjit::imm(reinterpret_cast<std::size_t>(&cpu->pc()));
 
-  asmjit::Imm ram_addr_imm = 
-    asmjit::imm(reinterpret_cast<std::size_t>(cpu->mem().get_data()));
-
   cc.mov(pc_inc, 0);
 
-  cc.mov(ram_base_addr,      ram_addr_imm);
   cc.mov(pc_addr,       pc_addr_imm);
   cc.mov(reg_file_addr, reg_file_addr_imm);
 }
@@ -103,8 +96,8 @@ void JitExecutor::handle_blk_on_exit(BlkExitCode blk_exit_code)
         trap.args[i] = m_cpu->get_reg(i);
       throw trap;
     }
-    case kMemoryMisalignedAddr:
-      throw std::runtime_error("memory adress misaligned");
+    case kMemoryFault:
+      throw std::runtime_error("memory: guest access fault");
 
     default: break;
   }
@@ -116,7 +109,6 @@ JitExecutor::JitBlk JitExecutor::translate(const BasicBlk& blk)
   asmjit::CodeHolder code; 
   code.init(m_runtime.environment(), 
             m_runtime.cpu_features());
-  code.set_logger(&m_logger);
   code.set_error_handler(&m_err_handler);
 
   asmjit::x86::Compiler cc{ &code };
@@ -128,6 +120,12 @@ JitExecutor::JitBlk JitExecutor::translate(const BasicBlk& blk)
 
   for (const auto& instr : blk.instructions)
     translate_instr(instr, compiler_dat);
+
+  if (!IS_CONTROL_INSTRUCTION(blk.instructions.back())) {
+    cc.add(asmjit::x86::dword_ptr(compiler_dat.pc_addr), compiler_dat.pc_inc);
+    cc.mov(compiler_dat.tmp1, kExitSuccess);
+    cc.ret(compiler_dat.tmp1);
+  }
 
   cc.end_func();
   cc.finalize();
@@ -160,13 +158,13 @@ void JitExecutor::translate_instr(const Instr& inst,
     case Opcode::kAdd:     CASE_TRANSLATE_INSTR_(add);
     case Opcode::kSsat:    CASE_TRANSLATE_INSTR_(ssat);
     case Opcode::kBeq:     CASE_TRANSLATE_INSTR_(beq);
-    case Opcode::kLd:      CASE_TRANSLATE_INSTR_(ld);
+    case Opcode::kLd:     CASE_TRANSLATE_INSTR_(memory);
     case Opcode::kCbit:    CASE_TRANSLATE_INSTR_(cbit);
     case Opcode::kJ:       CASE_TRANSLATE_INSTR_(j);
     case Opcode::kAddi:    CASE_TRANSLATE_INSTR_(addi);
     case Opcode::kJalr:    CASE_TRANSLATE_INSTR_(jalr);
-    case Opcode::kSt:      CASE_TRANSLATE_INSTR_(st);
-    case Opcode::kStp:     CASE_TRANSLATE_INSTR_(stp);
+    case Opcode::kSt:     CASE_TRANSLATE_INSTR_(memory);
+    case Opcode::kStp:     CASE_TRANSLATE_INSTR_(memory);
     case Opcode::kLi:      CASE_TRANSLATE_INSTR_(li);
     default:
       throw std::runtime_error("exec: unknown instr");
@@ -184,12 +182,6 @@ void JitExecutor::translate_instr(const Instr& inst,
 
 #define PC_TO_DWORD_PTR_ \
   asmjit::x86::dword_ptr(cdat.pc_addr)
-
-#define RAM_ADDR_TO_DWORD_PTR_(addr) \
-  asmjit::x86::dword_ptr(cdat.ram_base_addr, addr.r64())
-
-#define RAM_ADDR_OFFS_TO_DWORD_PTR_(addr, offst) \
-  asmjit::x86::dword_ptr(cdat.ram_base_addr, addr.r64(), 0, offst)
 
 void JitExecutor::translate_bdep(const Instr& inst,
                                  const JitCompilerData& cdat)
@@ -302,32 +294,6 @@ void JitExecutor::translate_beq(const Instr& inst,
   cdat.cc.ret(cdat.tmp1);
 }
 
-void JitExecutor::translate_ld(const Instr& inst,
-                               const JitCompilerData& cdat)
-{
-  Word ofst = sgn_extend(
-    inst.f3,
-    kInstrEnc[OPC_TO_INT_(Opcode::kSt)].f3.width);
-
-  cdat.cc.mov(cdat.tmp1, REG_TO_DWORD_PTR_(inst.f2));
-  cdat.cc.add(cdat.tmp1, ofst); // base + offst
-
-  // check alignment
-  asmjit::Label aligned = cdat.cc.new_label();
-  cdat.cc.mov(cdat.tmp2, cdat.tmp1);
-  cdat.cc.and_(cdat.tmp2, static_cast<Word>((1 << 2) - 1));
-  cdat.cc.cmp(cdat.tmp2, 0);
-  cdat.cc.je(aligned);
-  cdat.cc.mov(cdat.tmp1, kMemoryMisalignedAddr);
-  cdat.cc.ret(cdat.tmp1);
-  
-  cdat.cc.bind(aligned);
-  cdat.cc.mov(cdat.tmp3, RAM_ADDR_TO_DWORD_PTR_(cdat.tmp1));
-  cdat.cc.mov(REG_TO_DWORD_PTR_(inst.f1), cdat.tmp3);
-
-  cdat.cc.add(cdat.pc_inc, sizeof(Word));
-}
-
 void JitExecutor::translate_cbit(const Instr& inst,
                                  const JitCompilerData& cdat)
 {
@@ -391,58 +357,39 @@ void JitExecutor::translate_jalr(const Instr& inst,
   cdat.cc.ret(cdat.tmp1);
 }
 
-void JitExecutor::translate_st(const Instr& inst,
-                               const JitCompilerData& cdat)
+JitExecutor::BlkExitCode JitExecutor::exec_memory(
+    JitExecutor* executor, Word opcode, Word f1, Word f2, Word f3, Word f4) noexcept
 {
-  Word ofst = sgn_extend(
-    inst.f3,
-    kInstrEnc[OPC_TO_INT_(Opcode::kSt)].f3.width);
-
-  cdat.cc.mov(cdat.tmp1, REG_TO_DWORD_PTR_(inst.f2));
-  cdat.cc.add(cdat.tmp1, ofst); // base + offst
-
-  // check alignment
-  asmjit::Label aligned = cdat.cc.new_label();
-  cdat.cc.mov(cdat.tmp2, cdat.tmp1);
-  cdat.cc.and_(cdat.tmp2, (1 << 2) - 1); 
-  cdat.cc.cmp(cdat.tmp2, 0);
-  cdat.cc.je(aligned);
-  cdat.cc.mov(cdat.tmp1, kMemoryMisalignedAddr);
-  cdat.cc.ret(cdat.tmp1);
-  
-  cdat.cc.bind(aligned);
-  cdat.cc.mov(cdat.tmp2, REG_TO_DWORD_PTR_(inst.f1));
-  cdat.cc.mov(RAM_ADDR_TO_DWORD_PTR_(cdat.tmp1), cdat.tmp2);
-
-  cdat.cc.add(cdat.pc_inc, sizeof(Word));
+  try {
+    executor->exec({static_cast<Opcode>(opcode), f1, f2, f3, f4});
+    return kExitSuccess;
+  } catch (const std::runtime_error&) {
+    return kMemoryFault;
+  }
 }
 
-void JitExecutor::translate_stp(const Instr& inst,
-                                const JitCompilerData& cdat)
+void JitExecutor::translate_memory(const Instr& inst, const JitCompilerData& cdat)
 {
-  Word ofst = sgn_extend(
-    inst.f4,
-    kInstrEnc[OPC_TO_INT_(Opcode::kStp)].f4.width);
+  auto& cc = cdat.cc;
+  cc.add(PC_TO_DWORD_PTR_, cdat.pc_inc);
+  cc.mov(cdat.pc_inc, 0);
 
-  cdat.cc.mov(cdat.tmp1, REG_TO_DWORD_PTR_(inst.f3));
-  cdat.cc.add(cdat.tmp1, ofst); // base + offst
-  
-  // check alignment
-  asmjit::Label aligned = cdat.cc.new_label();
-  cdat.cc.mov(cdat.tmp2, cdat.tmp1);
-  cdat.cc.and_(cdat.tmp2, static_cast<Word>((1 << 2) - 1)); 
-  cdat.cc.cmp(cdat.tmp2, 0);
-  cdat.cc.je(aligned);
-  cdat.cc.mov(cdat.tmp1, kMemoryMisalignedAddr);
-  cdat.cc.ret(cdat.tmp1);
-
-  cdat.cc.bind(aligned);
-  cdat.cc.mov(cdat.tmp3, REG_TO_DWORD_PTR_(inst.f1));
-  cdat.cc.mov(RAM_ADDR_TO_DWORD_PTR_(cdat.tmp1), cdat.tmp3);
-  cdat.cc.mov(cdat.tmp3, REG_TO_DWORD_PTR_(inst.f2));
-  cdat.cc.mov(RAM_ADDR_OFFS_TO_DWORD_PTR_(cdat.tmp1, sizeof(Word)), cdat.tmp3);
-
-  cdat.cc.add(cdat.pc_inc, sizeof(Word));
+  asmjit::InvokeNode* call = nullptr;
+  cc.invoke(asmjit::Out(call), reinterpret_cast<std::uintptr_t>(&exec_memory),
+            asmjit::FuncSignature::build<BlkExitCode, JitExecutor*,
+                                         Word, Word, Word, Word, Word>());
+  call->set_arg(0, asmjit::imm(reinterpret_cast<std::uintptr_t>(this)));
+  call->set_arg(1, asmjit::imm(static_cast<Word>(inst.opc)));
+  call->set_arg(2, asmjit::imm(inst.f1));
+  call->set_arg(3, asmjit::imm(inst.f2));
+  call->set_arg(4, asmjit::imm(inst.f3));
+  call->set_arg(5, asmjit::imm(inst.f4));
+  call->set_ret(0, cdat.tmp1);
+  const auto success = cc.new_label();
+  cc.cmp(cdat.tmp1, kExitSuccess);
+  cc.je(success);
+  cc.ret(cdat.tmp1);
+  cc.bind(success);
 }
 
 void JitExecutor::translate_li(const Instr& inst,
@@ -460,12 +407,10 @@ void JitExecutor::translate_li(const Instr& inst,
 #undef OPC_TO_INT_
 #undef REG_TO_DWORD_PTR_
 #undef PC_TO_DWORD_PTR_
-#undef RAM_ADDR_TO_DWORD_PTR_
-#undef RAM_ADDR_OFFS_TO_DWORD_PTR_
 
 void JitExecutor::interpret(const BasicBlk& blk)
 {
-  for(const auto& instr : blk.instructions)
+  for (const auto& instr : blk.instructions)
     exec(instr);
 }
 
@@ -474,11 +419,11 @@ Reg JitExecutor::prefetch_basic_block(BasicBlk &blk)
   blk.exec_cnt = 0;
   Reg pc_begin_blk = pc();
   Instr instr { .opc = Opcode::kUnknown };
-  while (!IS_CONTROL_INSTRUCTION(instr)) {
+  do {
     instr = decode(fetch());
     blk.instructions.push_back(instr);
     m_cpu->increment_pc(sizeof(Word));
-  }
+  } while (!IS_CONTROL_INSTRUCTION(instr) && pc() % Memory::kPageSize != 0);
   m_cpu->set_pc(pc_begin_blk);
   return pc_begin_blk;
 }

@@ -16,7 +16,7 @@ BaseExecutor::~BaseExecutor()
 
 Word BaseExecutor::fetch()
 {
-  return m_cpu->mem().load<Word>(m_cpu->pc());
+  return m_cpu->mem().fetch(m_cpu->pc());
 }
 
 #define GET_FIELD_VAL(enc, width, offset) \
@@ -111,8 +111,22 @@ Instr BaseExecutor::decode(Word enc)
 #undef GET_INSTR_IMM
 #undef GET_INSTR_REG3_REG2OFFS
 
-void BaseExecutor::load_bytes(std::size_t addr, const char* bytes, 
-                std::size_t size) {
-  m_cpu->mem().load_bytes(addr, bytes, size); 
-  // m_cpu->set_pc(0);
+void BaseExecutor::load_bytes(Word addr, const char* bytes, std::size_t size)
+{
+  m_cpu->mem().load_bytes(addr, bytes, size);
+}
+
+void BaseExecutor::fill_bytes(Word addr, std::size_t size, Byte value)
+{
+  m_cpu->mem().fill_bytes(addr, size, value);
+}
+
+void BaseExecutor::set_page_permissions(Word page_base, PagePermissions permissions)
+{
+  m_cpu->mem().set_page_permissions(page_base, permissions);
+}
+
+void BaseExecutor::set_entry(Word addr)
+{
+  m_cpu->set_pc(addr);
 }

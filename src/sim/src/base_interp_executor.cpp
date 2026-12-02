@@ -1,5 +1,7 @@
 #include "base_interp_executor.hpp"
 
+#include <stdexcept>
+
 #include "bitops.hpp"
 #include "syscall.hpp"
 
@@ -136,7 +138,7 @@ void BaseInterpExecutor::exec_ld(Instr inst)
 
   Word addr = m_cpu->get_reg(inst.f2) + static_cast<Word>(ofst);
 
-  m_cpu->set_reg(inst.f1, m_cpu->mem().load<Word>(addr));
+  m_cpu->set_reg(inst.f1, m_cpu->mem().load(addr));
   m_cpu->increment_pc(sizeof(Word));
 }
 

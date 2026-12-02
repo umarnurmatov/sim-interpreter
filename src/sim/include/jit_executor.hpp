@@ -6,6 +6,7 @@
 
 #include <asmjit/x86.h>
 
+#include "asmjit/core/logger.h"
 #include "base_interp_executor.hpp"
 
 constexpr std::size_t kThresholdDefault = 0;
@@ -45,7 +46,7 @@ private:
   enum BlkExitCode : int {
     kExitSuccess,
     kSyscall,
-    kMemoryMisalignedAddr
+    kMemoryFault
   };
 
   using JitBlk = BlkExitCode (*)(void);
@@ -65,7 +66,6 @@ private:
     // for PC folding optimization
     asmjit::x86::Gp pc_inc; 
 
-    asmjit::x86::Gp ram_base_addr;
     asmjit::x86::Gp pc_addr;
     asmjit::x86::Gp reg_file_addr;
   };
@@ -93,16 +93,17 @@ private:
   DECLARE_TRANSLATE_FUNC_(add);
   DECLARE_TRANSLATE_FUNC_(ssat);
   DECLARE_TRANSLATE_FUNC_(beq);
-  DECLARE_TRANSLATE_FUNC_(ld);
   DECLARE_TRANSLATE_FUNC_(cbit);
   DECLARE_TRANSLATE_FUNC_(j);
   DECLARE_TRANSLATE_FUNC_(addi);
   DECLARE_TRANSLATE_FUNC_(jalr);
-  DECLARE_TRANSLATE_FUNC_(st);
-  DECLARE_TRANSLATE_FUNC_(stp);
+  DECLARE_TRANSLATE_FUNC_(memory);
   DECLARE_TRANSLATE_FUNC_(li);
 
 #undef DECLARE_TRANSLATE_FUNC_
+
+  static BlkExitCode exec_memory(JitExecutor* executor, Word opcode,
+                                 Word f1, Word f2, Word f3, Word f4) noexcept;
 
   void interpret(const BasicBlk& blk);
 

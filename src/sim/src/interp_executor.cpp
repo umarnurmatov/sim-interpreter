@@ -40,17 +40,17 @@ Reg InterpExecutor::prefetch_basic_block(BasicBlk &blk)
 {
   Reg pc_begin_blk = pc();
   Instr instr { .opc = Opcode::kUnknown };
-  while (!IS_CONTROL_INSTRUCTION(instr)) {
+  do {
     instr = decode(fetch());
     blk.push_back(instr);
     m_cpu->increment_pc(sizeof(Word));
-  }
+  } while (!IS_CONTROL_INSTRUCTION(instr) && pc() % Memory::kPageSize != 0);
   m_cpu->set_pc(pc_begin_blk);
   return pc_begin_blk;
 }
 
 void InterpExecutor::exec_block(BasicBlk& blk)
 {
-  for(auto& instr : blk)
+  for (const auto& instr : blk)
     exec(instr);
 }

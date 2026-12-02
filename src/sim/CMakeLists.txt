@@ -2,6 +2,7 @@ set(SRCS
   src/base_executor.cpp
   src/bitops.cpp
   src/instr.cpp
+  src/memory.cpp
   src/syscall.cpp
   src/base_interp_executor.cpp
   src/interp_executor.cpp

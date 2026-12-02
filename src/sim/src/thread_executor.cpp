@@ -1,5 +1,7 @@
 #include "thread_executor.hpp"
 
+#include <stdexcept>
+
 #include "bitops.hpp"
 #include "syscall.hpp"
 
@@ -150,7 +152,7 @@ void ThreadExecutor::exec_ld(Instr inst)
 
   Word addr = m_cpu->get_reg(inst.f2) + static_cast<Word>(ofst);
 
-  m_cpu->set_reg(inst.f1, m_cpu->mem().load<Word>(addr));
+  m_cpu->set_reg(inst.f1, m_cpu->mem().load(addr));
   m_cpu->increment_pc(sizeof(Word));
 
   DISPATCH();
@@ -218,8 +220,8 @@ void ThreadExecutor::exec_stp(Instr inst)
 {
   auto f4_width = kInstrEnc[OPC_TO_INT(Opcode::kStp)].f4.width;
 
-  Word base = inst.f3 >> f4_width;
-  Word ofst = inst.f3 & ((1u << f4_width) - 1);
+  Word base = inst.f3;
+  Word ofst = inst.f4;
 
   Word ofst_ext = sgn_extend(ofst, f4_width);
 

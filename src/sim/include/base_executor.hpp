@@ -11,8 +11,10 @@ public:
 
   virtual int run() = 0;
 
-  void load_bytes(std::size_t addr, const char* bytes, 
-                  std::size_t size);
+  void load_bytes(Word addr, const char* bytes, std::size_t size);
+  void fill_bytes(Word addr, std::size_t size, Byte value);
+  void set_page_permissions(Word page_base, PagePermissions permissions);
+  void set_entry(Word addr);
 
   virtual ~BaseExecutor();
 
