@@ -38,6 +38,8 @@ public:
   void fill_bytes(std::uint32_t addr, std::size_t size, Byte value);
   void set_page_permissions(std::uint32_t page_base, PagePermissions permissions);
 
+  const std::uint8_t* get_data() const { return m_ram.data(); }
+
 private:
   // check if range (in bytes) that start from addr fits memory
   void check_bounds(std::uint32_t addr, std::size_t range) const;
