@@ -1,12 +1,12 @@
 #pragma once
 
+#include <array>
+#include <map>
 #include <unordered_map>
-#include <fstream>
 #include <vector>
 
 #include <asmjit/x86.h>
 
-#include "asmjit/core/logger.h"
 #include "base_interp_executor.hpp"
 
 constexpr std::size_t kThresholdDefault = 0;
@@ -34,28 +34,35 @@ public:
   }
 };
 
+enum BlkExitCode : int {
+  kExitSuccess,
+  kSyscall,
+  kMemoryFault,
+  kExecutableWrite
+};
+
+struct MemoryAccessResult {
+  MemoryFaultCode fault{};
+  Word fault_addr{};
+  std::array<Word, 2> executable_writes{};
+  std::size_t write_count{};
+};
+
 class JitExecutor : public BaseInterpExecutor
 {
 public:
-    
   JitExecutor(std::size_t threshold = kThresholdDefault);
 
   int run() override;
 
 private:
-  enum BlkExitCode : int {
-    kExitSuccess,
-    kSyscall,
-    kMemoryMisalignedAddr
-  };
-
-  using JitBlk = BlkExitCode (*)(void);
+  using JitBlk = BlkExitCode (*)();
 
   struct JitCompilerData {
     JitCompilerData(asmjit::x86::Compiler& cc_);
 
     // call after function attached to cc
-    void init(CpuState* cpu);
+    void init(CpuState* cpu, MemoryAccessResult* result);
 
     asmjit::x86::Compiler& cc;
 
@@ -66,7 +73,8 @@ private:
     // for PC folding optimization
     asmjit::x86::Gp pc_inc; 
 
-    asmjit::x86::Gp ram_base_addr;
+    asmjit::x86::Gp access_addr;
+    asmjit::Imm access_result;
     asmjit::x86::Gp pc_addr;
     asmjit::x86::Gp reg_file_addr;
   };
@@ -77,6 +85,8 @@ private:
   };
 
   void handle_blk_on_exit(BlkExitCode blk_exit_code);
+
+  void emit_memory_exit(const JitCompilerData& cdat);
 
   JitBlk translate(const BasicBlk& blk);
 
@@ -107,10 +117,8 @@ private:
 
   void interpret(const BasicBlk& blk);
 
-  // @param blk ref to blk where instruction will be stored
-  // @param max_instr_cnt maximum instruction cnt in block
-  // @return pc of the beginning of the block
-  Reg prefetch_basic_block(BasicBlk& blk);
+  BasicBlk prefetch_basic_block(Reg begin, Reg end);
+  void invalidate_at(Word addr);
 
   asmjit::JitRuntime m_runtime;
 
@@ -119,5 +127,10 @@ private:
   std::unordered_map<Reg, JitBlk>   m_bt_cache;
   std::unordered_map<Reg, BasicBlk> m_bb_cache;
 
+  // Block boundaries: 
+  // m_bbounds[blk_start_addr] = blk_end_addr
+  std::map<Reg, Reg> m_bbounds;
+
+  MemoryAccessResult m_access_result;
   std::size_t m_threshold;
 };
