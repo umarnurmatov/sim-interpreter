@@ -12,7 +12,7 @@ add_dependencies(test_binaries
 )
 
 add_executable(sim_test 
-  interpreter_test.cpp
+  instruction_test.cpp
   jit_executor_test.cpp
 )
 

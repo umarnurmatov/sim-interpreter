@@ -22,6 +22,11 @@ constexpr Word jump(Word addr)
   return (Word{Isa::kOpcodeJ} << 26) | (addr / sizeof(Word));
 }
 
+constexpr Word store_pair(Word first, Word second, Word base) {
+  return (Word{Isa::kOpcodeStp} << 26) | (base << 21) | (first << 16) |
+         (second << 11);
+}
+
 class TestJit : public JitExecutor {
 public:
   using JitExecutor::JitExecutor;
@@ -77,11 +82,9 @@ TEST_P(JitMemoryTest, InvalidatesTheFirstStoreWhenTheSecondStoreFaults)
   TestJit jit(GetParam());
   constexpr Word page = Memory::kPageSize;
   constexpr Word last_word = page - sizeof(Word);
-  constexpr Word stp =
-      (Word{Isa::kOpcodeStp} << 26) | (3u << 21) | (1u << 16) | (2u << 11);
   jit.set_page_permissions(0, {true, true, true});
   jit.set_page_permissions(page, {true, false, true});
-  jit.load_code(0, {li(0, 27), stp, Isa::kOpcodeSyscall});
+  jit.load_code(0, {li(0, 27), store_pair(1, 2, 3), Isa::kOpcodeSyscall});
   jit.load_code(32, {Isa::kOpcodeSyscall});
   jit.load_code(last_word, {jump(32), Isa::kOpcodeSyscall});
   jit.cpu().set_reg(Isa::x8, Isa::kSyscallExit);
@@ -106,6 +109,38 @@ TEST_P(JitMemoryTest, InvalidatesTheFirstStoreWhenTheSecondStoreFaults)
 
   jit.set_entry(last_word);
   EXPECT_EQ(jit.run(), 42);
+}
+
+TEST_P(JitMemoryTest, InvalidatesBothBlocksWrittenByAStorePair) {
+  TestJit jit(GetParam());
+  constexpr Word first = 16;
+  constexpr Word second = first + sizeof(Word);
+  constexpr Word first_target = 32;
+  constexpr Word second_target = 40;
+  jit.set_page_permissions(0, {true, true, true});
+  jit.load_code(0, {store_pair(1, 2, 3), Isa::kOpcodeSyscall});
+  jit.load_code(first, {Isa::kOpcodeSyscall, Isa::kOpcodeSyscall});
+  jit.load_code(first_target, {li(0, 42), Isa::kOpcodeSyscall});
+  jit.load_code(second_target, {li(0, 99), Isa::kOpcodeSyscall});
+  jit.cpu().set_reg(Isa::x8, Isa::kSyscallExit);
+
+  for (Word addr : {first, second}) {
+    for (std::size_t i = 0; i <= GetParam(); ++i) {
+      jit.set_entry(addr);
+      ASSERT_EQ(jit.run(), 0);
+    }
+  }
+
+  jit.cpu().set_reg(1, jump(first_target));
+  jit.cpu().set_reg(2, jump(second_target));
+  jit.cpu().set_reg(3, first);
+  jit.set_entry(0);
+  ASSERT_EQ(jit.run(), 0);
+
+  jit.set_entry(first);
+  EXPECT_EQ(jit.run(), 42);
+  jit.set_entry(second);
+  EXPECT_EQ(jit.run(), 99);
 }
 
 TEST_P(JitMemoryTest, ReportsLoadFaultWithoutChangingTheDestination)
