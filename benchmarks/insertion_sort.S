@@ -1,7 +1,7 @@
 li x0, 0
 li x1, 4096
-li x2, 10000
-li x3, 20000
+li x2, 3280
+add x3, x2, x2
 add x3, x3, x3
 add x3, x1, x3
 add x4, x1, x0
@@ -9,8 +9,8 @@ li x5, 0
 generate:
 st x5, [x4, 0]
 addi x4, x4, 4
-addi x5, x5, 7919
-addi x6, x5, -10000
+addi x5, x5, 2597
+addi x6, x5, -3280
 cbit x7, x6, 31
 beq x6, x7, wrap
 j generated

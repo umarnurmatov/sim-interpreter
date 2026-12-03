@@ -19,10 +19,15 @@ int main(int argc, char* argv[])
     ("input",  "input file",     cxxopts::value<std::string>()  )
     ("m,mode", "execution mode", cxxopts::value<std::string>()
                                    ->default_value("int-cached"))
+    ("instr-count", "print the number of executed guest instructions")
+    ("threshold", "number of interpreted block executions before JIT compilation",
+     cxxopts::value<std::size_t>()
+         ->default_value(std::to_string(kThresholdDefault)))
     ("h,help", "print help"                                     );
   opts.parse_positional({ "input" });
 
   auto opts_parsed = opts.parse(argc, argv);
+  const bool instr_count = opts_parsed["instr-count"].as<bool>();
 
   if (opts_parsed.contains("help")) {
     std::cout << opts.help();
@@ -33,13 +38,13 @@ int main(int argc, char* argv[])
     auto mode = opts_parsed["mode"].as<std::string>();
 
     if (mode == "int") 
-      executor = new InterpExecutor{ InterpExecutor::kLinear };
+      executor = new InterpExecutor{InterpExecutor::kLinear};
     else if (mode == "int-cached")
-      executor = new InterpExecutor{ InterpExecutor::kCached };
+      executor = new InterpExecutor{InterpExecutor::kCached};
     else if (mode == "thread")
-      executor = new ThreadExecutor{ };
+      executor = new ThreadExecutor{};
     else if (mode == "jit")
-      executor = new JitExecutor{ };
+      executor = new JitExecutor{opts_parsed["threshold"].as<std::size_t>()};
     else {
       std::cerr << "mode = <int, int-cached, thread, jit>" << std::endl;
       return EXIT_FAILURE;
@@ -57,8 +62,11 @@ int main(int argc, char* argv[])
   }
 
   
-  int exit_code = executor->run();
+  int exit_code = executor->run(instr_count);
   std::cout << "exited with code " << exit_code << std::endl;
+  if (instr_count) {
+    std::cout << "instructions: " << executor->instr_count() << '\n';
+  }
 
   delete executor;
 

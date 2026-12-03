@@ -53,7 +53,7 @@ class JitExecutor : public BaseInterpExecutor
 public:
   JitExecutor(std::size_t threshold = kThresholdDefault);
 
-  int run() override;
+  int run(bool count_instr = false) override;
 
 private:
   using JitBlk = BlkExitCode (*)();

@@ -4,10 +4,7 @@
 
 #include "isa.hpp"
 
-BaseExecutor::BaseExecutor()
-{
-  m_cpu = new CpuState {};
-}
+BaseExecutor::BaseExecutor() : m_cpu(new CpuState{}) {}
 
 BaseExecutor::~BaseExecutor()
 {

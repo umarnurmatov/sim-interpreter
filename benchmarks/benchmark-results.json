@@ -1,0 +1,146 @@
+[
+  {
+    "benchmark": "branches-long.S",
+    "cpu": 4,
+    "modes": {
+      "int": {
+        "instructions": 32258640,
+        "mean_seconds": 2.4069946313599995,
+        "mips": 13.402040694113735
+      },
+      "int-cached": {
+        "instructions": 32258640,
+        "mean_seconds": 2.69696834168,
+        "mips": 11.961074774761869
+      },
+      "thread": {
+        "instructions": 32258640,
+        "mean_seconds": 2.37839182352,
+        "mips": 13.563215144364852
+      },
+      "jit-0": {
+        "instructions": 32258640,
+        "mean_seconds": 0.8249857677600001,
+        "mips": 39.10205637557676
+      },
+      "jit-1": {
+        "instructions": 32258640,
+        "mean_seconds": 0.82285190264,
+        "mips": 39.203457993477166
+      },
+      "jit-10": {
+        "instructions": 32258640,
+        "mean_seconds": 0.8287297329600001,
+        "mips": 38.9254044075151
+      }
+    }
+  },
+  {
+    "benchmark": "branches.S",
+    "cpu": 5,
+    "modes": {
+      "int": {
+        "instructions": 18236881,
+        "mean_seconds": 1.3873269820799998,
+        "mips": 13.145337210019301
+      },
+      "int-cached": {
+        "instructions": 18236881,
+        "mean_seconds": 3.62233492404,
+        "mips": 5.03456510301382
+      },
+      "thread": {
+        "instructions": 18236881,
+        "mean_seconds": 1.3260020826799999,
+        "mips": 13.753282319995462
+      },
+      "jit-0": {
+        "instructions": 18236881,
+        "mean_seconds": 1.3855206460800003,
+        "mips": 13.162475096705991
+      },
+      "jit-1": {
+        "instructions": 18236881,
+        "mean_seconds": 1.3590118251999999,
+        "mips": 13.41922171818936
+      },
+      "jit-10": {
+        "instructions": 18236881,
+        "mean_seconds": 1.1829315973199999,
+        "mips": 15.416682622492045
+      }
+    }
+  },
+  {
+    "benchmark": "crc32.S",
+    "cpu": 6,
+    "modes": {
+      "int": {
+        "instructions": 24247686,
+        "mean_seconds": 1.97233376972,
+        "mips": 12.293906017459861
+      },
+      "int-cached": {
+        "instructions": 24247686,
+        "mean_seconds": 2.80940804856,
+        "mips": 8.630887924033846
+      },
+      "thread": {
+        "instructions": 24247686,
+        "mean_seconds": 1.85351681228,
+        "mips": 13.081988703503079
+      },
+      "jit-0": {
+        "instructions": 24247686,
+        "mean_seconds": 1.10301096492,
+        "mips": 21.98317765749378
+      },
+      "jit-1": {
+        "instructions": 24247686,
+        "mean_seconds": 1.07068878348,
+        "mips": 22.646810514993067
+      },
+      "jit-10": {
+        "instructions": 24247686,
+        "mean_seconds": 1.0736145582799999,
+        "mips": 22.585094262177638
+      }
+    }
+  },
+  {
+    "benchmark": "insertion_sort.S",
+    "cpu": 7,
+    "modes": {
+      "int": {
+        "instructions": 26840918,
+        "mean_seconds": 2.2688469897599997,
+        "mips": 11.830201913633344
+      },
+      "int-cached": {
+        "instructions": 26840918,
+        "mean_seconds": 2.9498545418,
+        "mips": 9.099064926646072
+      },
+      "thread": {
+        "instructions": 26840918,
+        "mean_seconds": 2.19817811952,
+        "mips": 12.21052914759294
+      },
+      "jit-0": {
+        "instructions": 26840918,
+        "mean_seconds": 1.0622161882,
+        "mips": 25.26879019372113
+      },
+      "jit-1": {
+        "instructions": 26840918,
+        "mean_seconds": 1.0584969791599996,
+        "mips": 25.357576382787954
+      },
+      "jit-10": {
+        "instructions": 26840918,
+        "mean_seconds": 0.86037833624,
+        "mips": 31.196645556301874
+      }
+    }
+  }
+]
