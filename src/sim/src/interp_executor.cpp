@@ -1,15 +1,19 @@
 #include "interp_executor.hpp"
 #include "syscall.hpp"
 
-int InterpExecutor::run()
+int InterpExecutor::run(bool count_instr)
 {  
+  m_count_instr = count_instr;
+  m_instr_count = 0;
   bool halted = false;
   int exit_code = 0;
 
   while (!halted) {
     try {
       if (m_mode == kLinear) {
-        exec(decode(fetch()));
+        const auto instr = decode(fetch());
+        record_instr();
+        exec(instr);
       }
       else if (m_mode == kCached) {
         BasicBlk blk;
@@ -51,6 +55,8 @@ Reg InterpExecutor::prefetch_basic_block(BasicBlk &blk)
 
 void InterpExecutor::exec_block(BasicBlk& blk)
 {
-  for (const auto& instr : blk)
+  for (const auto& instr : blk) {
+    record_instr();
     exec(instr);
+  }
 }

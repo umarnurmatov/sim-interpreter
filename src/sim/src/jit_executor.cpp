@@ -24,10 +24,7 @@ static BlkExitCode store_pair(Memory* mem, Word addr,
                               Word first, Word second,
                               MemoryAccessResult* result) noexcept;
 
-JitExecutor::JitExecutor(std::size_t threshold)
-  : m_threshold{ threshold }
-{
-}
+JitExecutor::JitExecutor(std::size_t threshold) : m_threshold(threshold) {}
 
 JitExecutor::JitCompilerData::JitCompilerData(asmjit::x86::Compiler& cc_)
   : cc{ cc_ }
@@ -60,8 +57,17 @@ void JitExecutor::JitCompilerData::init(CpuState* cpu,
   cc.mov(reg_file_addr, reg_file_addr_imm);
 }
 
-int JitExecutor::run()
+int JitExecutor::run(bool count_instr)
 {
+  if (m_count_instr != count_instr) {
+    // The native blocks were emitted with the previous counting setting.
+    for (const auto& entry : m_bt_cache) {
+      m_runtime.release(entry.second);
+    }
+    m_bt_cache.clear();
+    m_count_instr = count_instr;
+  }
+  m_instr_count = 0;
   bool halted = false;
   int exit_code = 0;
 
@@ -163,7 +169,6 @@ void JitExecutor::handle_blk_on_exit(BlkExitCode blk_exit_code)
 
 JitExecutor::JitBlk JitExecutor::translate(const BasicBlk& blk)
 {
-  std::cout << "translating block" << std::endl;
   asmjit::CodeHolder code; 
   code.init(m_runtime.environment(), 
             m_runtime.cpu_features());
@@ -176,8 +181,19 @@ JitExecutor::JitBlk JitExecutor::translate(const BasicBlk& blk)
   cc.add_func(asmjit::FuncSignature::build<BlkExitCode>());
   compiler_dat.init(m_cpu, &m_access_result);
 
-  for (const auto& instr : blk.instructions)
+  asmjit::x86::Gp instr_count_addr;
+  if (m_count_instr) {
+    instr_count_addr = cc.new_gp_ptr();
+    cc.mov(instr_count_addr,
+           asmjit::imm(reinterpret_cast<std::uintptr_t>(&m_instr_count)));
+  }
+
+  for (const auto& instr : blk.instructions) {
+    if (m_count_instr) {
+      cc.inc(asmjit::x86::qword_ptr(instr_count_addr));
+    }
     translate_instr(instr, compiler_dat);
+  }
 
   if (!IS_CONTROL_INSTRUCTION(blk.instructions.back())) {
     cc.add(asmjit::x86::dword_ptr(compiler_dat.pc_addr), compiler_dat.pc_inc);
@@ -199,10 +215,10 @@ JitExecutor::JitBlk JitExecutor::translate(const BasicBlk& blk)
   return fn;
 }
 
-#define CASE_TRANSLATE_INSTR_(cmd)                    \
-  {                                                   \
-    translate_##cmd(inst, cdat);                      \
-    break;                                            \
+#define CASE_TRANSLATE_INSTR_(cmd) \
+  {                                \
+    translate_##cmd(inst, cdat);   \
+    break;                         \
   }
 
 void JitExecutor::translate_instr(const Instr& inst,
@@ -525,6 +541,7 @@ void JitExecutor::translate_li(const Instr& inst,
 void JitExecutor::interpret(const BasicBlk& blk)
 {
   for (const auto& instr : blk.instructions) {
+    record_instr();
     const auto& encoding = kInstrEnc[static_cast<std::uint8_t>(instr.opc)];
     BlkExitCode exit;
     switch (instr.opc) {

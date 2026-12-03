@@ -27,8 +27,10 @@ ThreadExecutor::ThreadExecutor()
 {
 }
 
-int ThreadExecutor::run()
+int ThreadExecutor::run(bool count_instr)
 {
+  m_count_instr = count_instr;
+  m_instr_count = 0;
   int exit_code = 1;
 
   try {
@@ -47,6 +49,7 @@ int ThreadExecutor::run()
 #if defined(__GNUC__) || defined(__clang__)
 #define DISPATCH()                   \
   Instr inst_next = decode(fetch()); \
+  record_instr();                    \
   [[clang::musttail]]                \
   return                             \
   ((this->*m_handlers[OPC_TO_INT(inst_next.opc)])(inst_next));

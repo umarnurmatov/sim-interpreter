@@ -12,11 +12,9 @@ public:
     kCached
   };
 
-  InterpExecutor(Mode mode = kCached)
-    : m_mode{ mode }
-  {}
+  InterpExecutor(Mode mode = kCached) : m_mode(mode) {}
 
-  int run() override;
+  int run(bool count_instr = false) override;
 
 private:
 

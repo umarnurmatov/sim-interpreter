@@ -52,7 +52,8 @@ TEST_P(JitMemoryTest, ReplacesTheNextInstructionInTheRunningBlock)
   jit.cpu().set_reg(2, sizeof(Word));
   jit.cpu().set_reg(Isa::x8, Isa::kSyscallExit);
 
-  EXPECT_EQ(jit.run(), 42);
+  EXPECT_EQ(jit.run(true), 42);
+  EXPECT_EQ(jit.instr_count(), 3u);
 }
 
 TEST_P(JitMemoryTest, InvalidatesTheBlockContainingAnInteriorWrite)
