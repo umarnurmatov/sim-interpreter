@@ -1,34 +1,9 @@
-## Benchmarks
-Program built with release config.
-Measured with [hyperfine](https://github.com/sharkdp/hyperfine) (1 warmup run, 5 measured runs).
+# Benchmarks
 
-Device: Lenovo X270, Intel i5-6300U
+Lenovo ThinkPad T14s Gen 3 · AMD Ryzen 7 PRO 6850U (8 cores, 16 threads) · Linux x86-64.
 
-### Branch-heavy
+Four benchmarks run in parallel, one pinned to each logical CPU from 4 to 7, with both frequency limits set to 4 GHz. Hyperfine runs 3 warmups and 25 timed runs per configuration. Guest instructions are counted in a separate run.
 
-`branches.S`
+JIT had the highest throughput on all four benchmarks. Each group shows millions of guest instructions per second (MIPS) for the six configurations.
 
-| Mode | Time, s |
-| ---- | ---- |
-| Interpreter  (`--mode=int`)| 1.30 ±  0.02  |
-| Interpreter-cached  (`--mode=int-cached`)| 2.35 ± 0.03 |
-| Threaded (`--mode=thread`) | 1.43 ±  0.01 |
-
-`branches-long.S`
-
-| Mode | Time, s |
-| ---- | ---- |
-| Interpreter  (`--mode=int`)| 4.32 ±  0.01 |
-| Interpreter-cached  (`--mode=int-cached`)| 3.77 ±  0.06  |
-| Threaded (`--mode=thread`) | 4.24 ±  0.01 |
-
-### Compute-bound
-
-`crc32.S`
-
-| Mode | Time, ms |
-| ---- | ---- |
-| Interpreter  (`--mode=int`)| 324 ± 4 |
-| Interpreter-cached  (`--mode=int-cached`)| 383 ± 4 |
-| Threaded (`--mode=thread`) | 390 ± 9 |
-
+![Guest instruction throughput by benchmark and executor, including JIT thresholds 0, 1, and 10](benchmark-results.svg)

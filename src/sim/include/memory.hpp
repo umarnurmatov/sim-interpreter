@@ -1,75 +1,75 @@
 #pragma once
 
-#include <cstring>
-#include <stdexcept>
+#include <cstddef>
 #include <array>
 #include <cstdint>
+#include <stdexcept>
 #include <vector>
 
 #include "isa.hpp"
 
+struct PagePermissions
+{
+  bool r, w, x;
+
+  bool operator==(const PagePermissions&) const = default;
+};
+
+struct PTE
+{
+  std::uint32_t pa;
+  PagePermissions permissions;
+};
+
+enum class MemoryFaultCode { Misaligned, OutOfBounds, PermissionDenied };
+
+class MemoryFault : public std::runtime_error
+{
+public:
+  MemoryFault(MemoryFaultCode code, Word address);
+
+  MemoryFaultCode code() const { return m_code; }
+  Word address() const { return m_address; }
+
+private:
+  MemoryFaultCode m_code;
+  Word m_address;
+};
+
 class Memory
 {
 public:
+  static constexpr std::size_t kPageSize = 1u << 12;
 
-  template<MemoryType T>
-  T load(std::size_t addr) const;
+  // Initializes pagetable
+  Memory();
 
-  template<MemoryType T>
-  void store(std::size_t addr, T value);
+  Word load(std::uint32_t addr) const;
+  Word fetch(std::uint32_t addr) const;
+  // Returns true when the successful write touched an executable page.
+  bool store(std::uint32_t addr, Word value);
 
-  void load_bytes(std::size_t addr, const std::vector<std::byte>& bytes)
-  {
-    if (addr + bytes.size() > m_ram.size() - 1)
-      throw std::runtime_error("memory: access out of bounds");
+  void load_bytes(std::uint32_t addr, const std::vector<std::byte>& bytes);
+  void load_bytes(std::uint32_t addr, const char* bytes, std::size_t size);
 
-    std::memcpy(m_ram.data() + addr, bytes.data(), sizeof(std::byte) * bytes.size());
-  }
+  void fill_bytes(std::uint32_t addr, std::size_t size, Byte value);
+  void set_page_permissions(std::uint32_t page_base,
+                            PagePermissions permissions);
 
-  void load_bytes(std::size_t addr, const char* bytes, std::size_t size)
-  {
-    if (addr + size > m_ram.size() - 1)
-      throw std::runtime_error("memory: access out of bounds");
-
-    std::memcpy(m_ram.data() + addr, bytes, sizeof(char) * size);
-  }
+  const std::uint8_t* get_data() const { return m_ram.data(); }
 
 private:
-  template <MemoryType T>
-  void check_bounds(std::size_t addr) const 
-  {
-    if (addr >= m_ram.size() || sizeof(T) > m_ram.size() - addr)
-      throw std::runtime_error("memory: access out of bounds");
-  }
+  // check if range (in bytes) that start from addr fits memory
+  void check_bounds(std::uint32_t addr, std::size_t range) const;
 
-  void check_alignment(std::size_t addr) const 
-  {
-    if (addr % sizeof(Word) != 0)
-      throw std::runtime_error("memory: misaligned access");
-  }
+  // check if address is aligned by 2^2
+  void check_alignment(std::uint32_t addr) const;
 
-  std::array<std::uint8_t, Isa::kRamSize> m_ram;
+  const PTE& page_entry(std::uint32_t addr) const;
+  std::size_t physical_address(std::uint32_t addr) const;
+  Word read_word(std::uint32_t addr, bool PagePermissions::*permission) const;
+
+  std::array<std::uint8_t, Isa::kRamSize> m_ram{};
+
+  std::vector<PTE> m_pagetable;
 };
-
-
-template <MemoryType T>
-T Memory::load(std::size_t addr) const
-{
-  check_alignment(addr);
-  check_bounds<T>(addr);
-
-  T value{};
-  std::memcpy(&value, m_ram.data() + addr, sizeof(T));
-
-  return value;
-}
-
-template <MemoryType T>
-void Memory::store(std::size_t addr, T value)
-{
-  check_alignment(addr);
-  check_bounds<T>(addr);
-
-  std::memcpy(m_ram.data() + addr, &value, sizeof(T));
-}
-

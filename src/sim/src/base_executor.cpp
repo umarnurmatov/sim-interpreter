@@ -4,10 +4,7 @@
 
 #include "isa.hpp"
 
-BaseExecutor::BaseExecutor()
-{
-  m_cpu = new CpuState {};
-}
+BaseExecutor::BaseExecutor() : m_cpu(new CpuState{}) {}
 
 BaseExecutor::~BaseExecutor()
 {
@@ -16,7 +13,7 @@ BaseExecutor::~BaseExecutor()
 
 Word BaseExecutor::fetch()
 {
-  return m_cpu->mem().load<Word>(m_cpu->pc());
+  return m_cpu->mem().fetch(m_cpu->pc());
 }
 
 #define GET_FIELD_VAL(enc, width, offset) \
@@ -44,9 +41,8 @@ Word BaseExecutor::fetch()
   std::uint8_t opc = OPC_TO_INT(Opcode::kStp);    \
   inst.f1 = GET_FIELD(enc, kInstrEnc[opc].f1);    \
   inst.f2 = GET_FIELD(enc, kInstrEnc[opc].f2);    \
-  Word f3 = GET_FIELD(enc, kInstrEnc[opc].f3);    \
-  Word f4 = GET_FIELD(enc, kInstrEnc[opc].f4);    \
-  inst.f3 = (f3 << kInstrEnc[opc].f4.width) | f4; \
+  inst.f3 = GET_FIELD(enc, kInstrEnc[opc].f3);    \
+  inst.f4 = GET_FIELD(enc, kInstrEnc[opc].f4);    \
 
 Instr BaseExecutor::decode(Word enc)
 {
@@ -112,8 +108,22 @@ Instr BaseExecutor::decode(Word enc)
 #undef GET_INSTR_IMM
 #undef GET_INSTR_REG3_REG2OFFS
 
-void BaseExecutor::load_bytes(std::size_t addr, const char* bytes, 
-                std::size_t size) {
-  m_cpu->mem().load_bytes(addr, bytes, size); 
-  // m_cpu->set_pc(0);
+void BaseExecutor::load_bytes(Word addr, const char* bytes, std::size_t size)
+{
+  m_cpu->mem().load_bytes(addr, bytes, size);
+}
+
+void BaseExecutor::fill_bytes(Word addr, std::size_t size, Byte value)
+{
+  m_cpu->mem().fill_bytes(addr, size, value);
+}
+
+void BaseExecutor::set_page_permissions(Word page_base, PagePermissions permissions)
+{
+  m_cpu->mem().set_page_permissions(page_base, permissions);
+}
+
+void BaseExecutor::set_entry(Word addr)
+{
+  m_cpu->set_pc(addr);
 }

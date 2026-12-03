@@ -1,6 +1,9 @@
 #include "thread_executor.hpp"
 
+#include <stdexcept>
+
 #include "bitops.hpp"
+#include "syscall.hpp"
 
 ThreadExecutor::ThreadExecutor()
   : m_handlers {
@@ -24,21 +27,17 @@ ThreadExecutor::ThreadExecutor()
 {
 }
 
-int ThreadExecutor::run()
+int ThreadExecutor::run(bool count_instr)
 {
+  m_count_instr = count_instr;
+  m_instr_count = 0;
   int exit_code = 1;
 
   try {
     exec(Instr{ .opc = Opcode::kUnknown });
   }
   catch (const SyscallTrap &trap) {
-    switch (trap.num) {
-      case Isa::kSyscallExit:
-        exit_code = trap.args[0];
-        break;
-      default:
-        throw std::runtime_error("interpreter: unknown syscall");
-    }
+    exit_code = handle_syscall(trap).exit_code;
   }
 
   return exit_code;
@@ -50,6 +49,7 @@ int ThreadExecutor::run()
 #if defined(__GNUC__) || defined(__clang__)
 #define DISPATCH()                   \
   Instr inst_next = decode(fetch()); \
+  record_instr();                    \
   [[clang::musttail]]                \
   return                             \
   ((this->*m_handlers[OPC_TO_INT(inst_next.opc)])(inst_next));
@@ -155,7 +155,7 @@ void ThreadExecutor::exec_ld(Instr inst)
 
   Word addr = m_cpu->get_reg(inst.f2) + static_cast<Word>(ofst);
 
-  m_cpu->set_reg(inst.f1, m_cpu->mem().load<Word>(addr));
+  m_cpu->set_reg(inst.f1, m_cpu->mem().load(addr));
   m_cpu->increment_pc(sizeof(Word));
 
   DISPATCH();
@@ -223,8 +223,8 @@ void ThreadExecutor::exec_stp(Instr inst)
 {
   auto f4_width = kInstrEnc[OPC_TO_INT(Opcode::kStp)].f4.width;
 
-  Word base = inst.f3 >> f4_width;
-  Word ofst = inst.f3 & ((1u << f4_width) - 1);
+  Word base = inst.f3;
+  Word ofst = inst.f4;
 
   Word ofst_ext = sgn_extend(ofst, f4_width);
 

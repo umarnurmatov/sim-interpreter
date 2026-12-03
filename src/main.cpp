@@ -4,23 +4,30 @@
 #include <cxxopts.hpp>
 
 #include "base_executor.hpp"
+#include "jit_executor.hpp"
 #include "thread_executor.hpp"
 #include "interp_executor.hpp"
 #include "loader.hpp"
 
 int main(int argc, char* argv[])
 {
-  cxxopts::Options opts("toy-asm interpreter, copyright (c) n1njaeng1neer");
+  cxxopts::Options opts("toy-asm interpreter");
 
   BaseExecutor* executor;
 
   opts.add_options()
-    ("input",  "input file", cxxopts::value<std::string>())
-    ("m,mode", "mode",       cxxopts::value<std::string>())
-    ("h,help", "help"                                     );
+    ("input",  "input file",     cxxopts::value<std::string>()  )
+    ("m,mode", "execution mode", cxxopts::value<std::string>()
+                                   ->default_value("int-cached"))
+    ("instr-count", "print the number of executed guest instructions")
+    ("threshold", "number of interpreted block executions before JIT compilation",
+     cxxopts::value<std::size_t>()
+         ->default_value(std::to_string(kThresholdDefault)))
+    ("h,help", "print help"                                     );
   opts.parse_positional({ "input" });
 
   auto opts_parsed = opts.parse(argc, argv);
+  const bool instr_count = opts_parsed["instr-count"].as<bool>();
 
   if (opts_parsed.contains("help")) {
     std::cout << opts.help();
@@ -36,8 +43,10 @@ int main(int argc, char* argv[])
       executor = new InterpExecutor{InterpExecutor::kCached};
     else if (mode == "thread")
       executor = new ThreadExecutor{};
+    else if (mode == "jit")
+      executor = new JitExecutor{opts_parsed["threshold"].as<std::size_t>()};
     else {
-      std::cerr << "mode = <int, int-cached, thread>" << std::endl;
+      std::cerr << "mode = <int, int-cached, thread, jit>" << std::endl;
       return EXIT_FAILURE;
     }
     
@@ -53,8 +62,11 @@ int main(int argc, char* argv[])
   }
 
   
-  int exit_code = executor->run();
+  int exit_code = executor->run(instr_count);
   std::cout << "exited with code " << exit_code << std::endl;
+  if (instr_count) {
+    std::cout << "instructions: " << executor->instr_count() << '\n';
+  }
 
   delete executor;
 

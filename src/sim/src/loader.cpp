@@ -20,17 +20,44 @@ int Loader::load_elf(BaseExecutor *exec, std::string filename)
     return 1;
   }
 
-  std::size_t seg_cnt = reader.segments.size();
-  for (std::size_t i = 0; i < seg_cnt; ++i) {
-    const ELFIO::segment* seg = reader.segments[i];
-    seg->get_flags();
+  const auto entry = reader.get_entry();
+  if (entry >= Isa::kRamSize || entry % sizeof(Word) != 0) {
+    std::cerr << "Loader: invalid entry point\n";
+    return 1;
+  }
+  const auto entry_page = entry - entry % Memory::kPageSize;
+  bool entry_executable = false;
 
-    if (seg->get_type() | ELFIO::PT_LOAD) {
-      exec->load_bytes(seg->get_physical_address(), 
-                       seg->get_data(), 
-                       seg->get_memory_size());
+  for (const auto& seg : reader.segments) {
+    if (seg->get_type() != ELFIO::PT_LOAD || seg->get_memory_size() == 0)
+      continue;
+
+    const auto addr = seg->get_virtual_address();
+    const auto file_size = seg->get_file_size();
+    const auto mem_size = seg->get_memory_size();
+    exec->load_bytes(static_cast<Word>(addr), seg->get_data(), file_size);
+    if (file_size < mem_size)
+      exec->fill_bytes(static_cast<Word>(addr + file_size), mem_size - file_size, 0);
+
+    const auto flags = seg->get_flags();
+    const PagePermissions permissions{
+      (flags & ELFIO::PF_R) != 0,
+      (flags & ELFIO::PF_W) != 0,
+      (flags & ELFIO::PF_X) != 0
+    };
+    for (auto page = addr - addr % Memory::kPageSize;
+         page < addr + mem_size; page += Memory::kPageSize) {
+      exec->set_page_permissions(static_cast<Word>(page), permissions);
+      if (page == entry_page)
+        entry_executable = permissions.x;
     }
   }
 
+  if (!entry_executable) {
+    std::cerr << "Loader: entry point is not executable\n";
+    return 1;
+  }
+
+  exec->set_entry(static_cast<Word>(entry));
   return 0;
 }

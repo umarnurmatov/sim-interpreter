@@ -10,7 +10,7 @@ class ThreadExecutor : public BaseExecutor
 public:
   ThreadExecutor();
 
-  int run() override;
+  int run(bool count_instr = false) override;
 
 private:
   using BasicBlk = struct std::vector<Instr>;
