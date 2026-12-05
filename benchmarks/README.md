@@ -14,4 +14,4 @@ MIPS parameter calculated based on number of guest-executed instruction per time
 
 JIT-version is tested with different `threshold` parameter.
 
-![Guest instruction throughput by benchmark and executor, including JIT thresholds 0, 1, and 10](benchmark-results.svg)
+![bench-plot](benchmark-results.svg)

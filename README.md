@@ -68,3 +68,9 @@ To run them, build the project first (or just target `sim_test`) and then
 cd build
 ctest
 ```
+
+## Benchmarks 
+
+Full benchmakring info in `./benchmarks`.
+
+![bench-plot](benchmarks/benchmark-results.svg)
