@@ -1,3 +1,0 @@
-command,time_wall_clock_unit,time_wall_clock_mean,time_wall_clock_stddev,time_wall_clock_median,time_wall_clock_min,time_wall_clock_max,memory_peak_resident_unit,memory_peak_resident_mean,memory_peak_resident_stddev,memory_peak_resident_median,memory_peak_resident_min,memory_peak_resident_max
-./build/sim.x --mode=jit build/crc32.o,s,0.7740984194000001,0.08712327450917907,0.7379223930000001,0.7307578020000001,0.9297433490000001,B,6302105.6,150318.17757277394,6369280,6107136,6459392
-./build/sim.x --mode=thread build/crc32.o,s,0.9817127400000001,0.0062654097433302225,0.980253122,0.9772684690000001,0.992527876,B,5482086.4,119719.57078439598,5496832,5312512,5640192
