@@ -1,9 +1,17 @@
 # Benchmarks
 
-Lenovo ThinkPad T14s Gen 3 · AMD Ryzen 7 PRO 6850U (8 cores, 16 threads) · Linux x86-64.
+| System |
+| ----- |
+| Lenovo ThinkPad T14s Gen 3 |
+| AMD Ryzen 7 PRO 6850U |
+| Linux 7.3.5 |
 
-Four benchmarks run in parallel, one pinned to each logical CPU from 4 to 7, with both frequency limits set to 4 GHz. Hyperfine runs 3 warmups and 25 timed runs per configuration. Guest instructions are counted in a separate run.
+Compiled with `Release` CMake config (see `./flags/CMakeLists.txt`).
 
-JIT had the highest throughput on all four benchmarks. Each group shows millions of guest instructions per second (MIPS) for the six configurations.
+Frequency locked to 4 GHz with `cpufreq`. CPU thread locked using `taskset`. Runs are managed with [hyperfine](https://github.com/sharkdp/hyperfine).  
+
+MIPS parameter calculated based on number of guest-executed instruction per time unit.
+
+JIT-version is tested with different `threshold` parameter.
 
 ![Guest instruction throughput by benchmark and executor, including JIT thresholds 0, 1, and 10](benchmark-results.svg)
