@@ -2,6 +2,12 @@
 
 ISA description is available in `docs/isa.pdf`. This project includes assembler and simulator.
 
+Simulator support different execution methods: 
+- interpreter;
+- interpreter with decoded instruction caching;
+- threaded-style;
+- JIT (with SMC support).
+
 ## Prerequisites
 
 | Packet                                          | Version |
@@ -29,7 +35,15 @@ cmake --build build
 ```sh
 ./build/sim.x [OPTIONS] <input>
 ```
-For available option list, run with `--help`.
+
+| Option | Available values |
+| --------------- | ----------------------------------------------------------------------- |
+| `-m, --mode`    | `int` (basic interpreter)                                               |
+|                 | `int-cached` (interpreter with block caching)                           |
+|                 | `thread` ([theaded](https://en.wikipedia.org/wiki/Threaded_code)-style) |
+|                 | `jit` (JIT using `asmjit`)                                              |
+| `--threshold`   | `integer > 0` (threshold for JIT mode)                                  |
+| `--instr-count` | (count total of executed instructions)                                  |
 
 `input` is an ELF object file, see Assembler section.
 
