@@ -4,34 +4,34 @@
     "cpu": 4,
     "modes": {
       "int": {
-        "instructions": 32258640,
-        "mean_seconds": 2.4069946313599995,
-        "mips": 13.402040694113735
+        "instructions": 57807471,
+        "mean_seconds": 1.2069141331200002,
+        "mips": 47.89692109293774
       },
       "int-cached": {
-        "instructions": 32258640,
-        "mean_seconds": 2.69696834168,
-        "mips": 11.961074774761869
+        "instructions": 57807471,
+        "mean_seconds": 0.53838392224,
+        "mips": 107.37220896100733
       },
       "thread": {
-        "instructions": 32258640,
-        "mean_seconds": 2.37839182352,
-        "mips": 13.563215144364852
+        "instructions": 57807471,
+        "mean_seconds": 0.9827906933200002,
+        "mips": 58.81971755829161
       },
       "jit-0": {
-        "instructions": 32258640,
-        "mean_seconds": 0.8249857677600001,
-        "mips": 39.10205637557676
+        "instructions": 57807471,
+        "mean_seconds": 0.132224472,
+        "mips": 437.19192162854694
       },
       "jit-1": {
-        "instructions": 32258640,
-        "mean_seconds": 0.82285190264,
-        "mips": 39.203457993477166
+        "instructions": 57807471,
+        "mean_seconds": 0.13318063740000002,
+        "mips": 434.0531185954512
       },
       "jit-10": {
-        "instructions": 32258640,
-        "mean_seconds": 0.8287297329600001,
-        "mips": 38.9254044075151
+        "instructions": 57807471,
+        "mean_seconds": 0.13245728468,
+        "mips": 436.4234941072174
       }
     }
   },
@@ -40,34 +40,34 @@
     "cpu": 5,
     "modes": {
       "int": {
-        "instructions": 18236881,
-        "mean_seconds": 1.3873269820799998,
-        "mips": 13.145337210019301
+        "instructions": 51613805,
+        "mean_seconds": 1.1753131218800001,
+        "mips": 43.9149398055217
       },
       "int-cached": {
-        "instructions": 18236881,
-        "mean_seconds": 3.62233492404,
-        "mips": 5.03456510301382
+        "instructions": 51613805,
+        "mean_seconds": 0.55596954528,
+        "mips": 92.83566957612042
       },
       "thread": {
-        "instructions": 18236881,
-        "mean_seconds": 1.3260020826799999,
-        "mips": 13.753282319995462
+        "instructions": 51613805,
+        "mean_seconds": 0.97791608592,
+        "mips": 52.779380299734996
       },
       "jit-0": {
-        "instructions": 18236881,
-        "mean_seconds": 1.3855206460800003,
-        "mips": 13.162475096705991
+        "instructions": 51613805,
+        "mean_seconds": 0.30181925944000004,
+        "mips": 171.00898430327152
       },
       "jit-1": {
-        "instructions": 18236881,
-        "mean_seconds": 1.3590118251999999,
-        "mips": 13.41922171818936
+        "instructions": 51613805,
+        "mean_seconds": 0.20833675684000003,
+        "mips": 247.74219289416484
       },
       "jit-10": {
-        "instructions": 18236881,
-        "mean_seconds": 1.1829315973199999,
-        "mips": 15.416682622492045
+        "instructions": 51613805,
+        "mean_seconds": 0.17616356992,
+        "mips": 292.9879601295491
       }
     }
   },
@@ -76,34 +76,34 @@
     "cpu": 6,
     "modes": {
       "int": {
-        "instructions": 24247686,
-        "mean_seconds": 1.97233376972,
-        "mips": 12.293906017459861
+        "instructions": 60620908,
+        "mean_seconds": 1.1793962619600002,
+        "mips": 51.399949241195735
       },
       "int-cached": {
-        "instructions": 24247686,
-        "mean_seconds": 2.80940804856,
-        "mips": 8.630887924033846
+        "instructions": 60620908,
+        "mean_seconds": 0.57633054292,
+        "mips": 105.18427097904951
       },
       "thread": {
-        "instructions": 24247686,
-        "mean_seconds": 1.85351681228,
-        "mips": 13.081988703503079
+        "instructions": 60620908,
+        "mean_seconds": 1.03554105364,
+        "mips": 58.540323231911685
       },
       "jit-0": {
-        "instructions": 24247686,
-        "mean_seconds": 1.10301096492,
-        "mips": 21.98317765749378
+        "instructions": 60620908,
+        "mean_seconds": 0.24714632507999998,
+        "mips": 245.28346913666357
       },
       "jit-1": {
-        "instructions": 24247686,
-        "mean_seconds": 1.07068878348,
-        "mips": 22.646810514993067
+        "instructions": 60620908,
+        "mean_seconds": 0.18441024820000002,
+        "mips": 328.7285201972848
       },
       "jit-10": {
-        "instructions": 24247686,
-        "mean_seconds": 1.0736145582799999,
-        "mips": 22.585094262177638
+        "instructions": 60620908,
+        "mean_seconds": 0.14819853244000003,
+        "mips": 409.0520128770041
       }
     }
   },
@@ -112,34 +112,34 @@
     "cpu": 7,
     "modes": {
       "int": {
-        "instructions": 26840918,
-        "mean_seconds": 2.2688469897599997,
-        "mips": 11.830201913633344
+        "instructions": 53681833,
+        "mean_seconds": 1.07095799084,
+        "mips": 50.125059487996296
       },
       "int-cached": {
-        "instructions": 26840918,
-        "mean_seconds": 2.9498545418,
-        "mips": 9.099064926646072
+        "instructions": 53681833,
+        "mean_seconds": 0.5140655500800001,
+        "mips": 104.42604642860411
       },
       "thread": {
-        "instructions": 26840918,
-        "mean_seconds": 2.19817811952,
-        "mips": 12.21052914759294
+        "instructions": 53681833,
+        "mean_seconds": 0.9208086382800001,
+        "mips": 58.29857667307894
       },
       "jit-0": {
-        "instructions": 26840918,
-        "mean_seconds": 1.0622161882,
-        "mips": 25.26879019372113
+        "instructions": 53681833,
+        "mean_seconds": 0.21334254292000002,
+        "mips": 251.62272964998743
       },
       "jit-1": {
-        "instructions": 26840918,
-        "mean_seconds": 1.0584969791599996,
-        "mips": 25.357576382787954
+        "instructions": 53681833,
+        "mean_seconds": 0.21898396468000006,
+        "mips": 245.14047445640568
       },
       "jit-10": {
-        "instructions": 26840918,
-        "mean_seconds": 0.86037833624,
-        "mips": 31.196645556301874
+        "instructions": 53681833,
+        "mean_seconds": 0.22834165272,
+        "mips": 235.0943525219484
       }
     }
   }

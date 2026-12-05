@@ -1,4 +1,7 @@
 #include "interp_executor.hpp"
+
+#include <utility>
+
 #include "syscall.hpp"
 
 int InterpExecutor::run(bool count_instr)
@@ -16,18 +19,13 @@ int InterpExecutor::run(bool count_instr)
         exec(instr);
       }
       else if (m_mode == kCached) {
-        BasicBlk blk;
-
-        if (auto cache_it = m_cache.find(pc());
-            cache_it != m_cache.end()) {
-          blk = cache_it->second;
-          exec_block(blk);
-          continue;
+        auto block = m_cache.find(pc());
+        if (block == m_cache.end()) {
+          BasicBlk decoded;
+          const Reg start = prefetch_basic_block(decoded);
+          block = m_cache.emplace(start, std::move(decoded)).first;
         }
-        
-        Reg pc_begin_blk = prefetch_basic_block(blk);
-        m_cache[pc_begin_blk] = blk;
-        exec_block(blk);
+        exec_block(block->second);
       }
     }
     catch (const SyscallTrap &trap) {
@@ -53,7 +51,7 @@ Reg InterpExecutor::prefetch_basic_block(BasicBlk &blk)
   return pc_begin_blk;
 }
 
-void InterpExecutor::exec_block(BasicBlk& blk)
+void InterpExecutor::exec_block(const BasicBlk& blk)
 {
   for (const auto& instr : blk) {
     record_instr();

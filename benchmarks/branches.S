@@ -1,5 +1,5 @@
 li x0, 0
-li x1, 212
+li x1, 600
 li x5, 8192
 outer:
 li x2, 8192

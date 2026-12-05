@@ -25,7 +25,7 @@ private:
   // @return pc of the beginning of the block
   Reg prefetch_basic_block(BasicBlk& blk);
 
-  void exec_block(BasicBlk& blk);
+  void exec_block(const BasicBlk& blk);
 
   using BlkCache = std::unordered_map<Reg, BasicBlk>;
   BlkCache m_cache;

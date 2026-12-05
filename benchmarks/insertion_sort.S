@@ -4,6 +4,8 @@ li x2, 3280
 add x3, x2, x2
 add x3, x3, x3
 add x3, x1, x3
+li x11, 2
+repeat:
 add x4, x1, x0
 li x5, 0
 generate:
@@ -50,8 +52,12 @@ j fail
 verified:
 addi x4, x4, 4
 addi x5, x5, 1
-beq x5, x2, success
+beq x5, x2, next_sort
 j verify
+next_sort:
+addi x11, x11, -1
+beq x11, x0, success
+j repeat
 success:
 li x0, 0
 li x8, 93

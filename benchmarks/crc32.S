@@ -1,5 +1,7 @@
 li x0, 0
-li x1, 32767
+li x1, 20480
+add x1, x1, x1
+add x1, x1, x1
 li x10, 1217
 li x11, 887
 li x12, -256
